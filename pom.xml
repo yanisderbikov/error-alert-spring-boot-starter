@@ -4,7 +4,6 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <!-- Координаты совпадают с тем, что отдаёт JitPack: com.github.<владелец>:<репозиторий>:<тег> -->
     <groupId>com.github.yanisderbikov</groupId>
     <artifactId>error-alert-spring-boot-starter</artifactId>
     <version>0.1.0</version>
@@ -13,6 +12,14 @@
     <name>error-alert-spring-boot-starter</name>
     <description>Spring Boot starter: ошибки из лога приложения уходят в Telegram или в свои обработчики</description>
     <url>https://github.com/yanisderbikov/error-alert-spring-boot-starter</url>
+
+    <!-- Публикует GitHub Actions по тегу v*, версия берётся из тега -->
+    <distributionManagement>
+        <repository>
+            <id>github</id>
+            <url>https://maven.pkg.github.com/yanisderbikov/error-alert-spring-boot-starter</url>
+        </repository>
+    </distributionManagement>
 
     <properties>
         <!-- Байт-код под 17, чтобы стартер подключался и в сервисы на Java 17 -->

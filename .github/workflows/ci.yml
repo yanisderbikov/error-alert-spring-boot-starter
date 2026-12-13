@@ -24,20 +24,25 @@ jobs:
           cache: maven
       - run: mvn -B -ntp verify -Dspring-boot.version=${{ matrix.spring-boot }}
 
-  # После тега JitPack собирает версию только по первому запросу: дёргаем его, чтобы сервисы не ждали
-  jitpack:
+  # Тег v1.2.3 → пакет версии 1.2.3 в GitHub Packages
+  publish:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: test
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     steps:
-      - name: Warm up JitPack build
-        run: |
-          url="https://jitpack.io/com/github/${{ github.repository_owner }}/${{ github.event.repository.name }}/${{ github.ref_name }}/${{ github.event.repository.name }}-${{ github.ref_name }}.pom"
-          for i in $(seq 1 20); do
-            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 300 "$url")
-            echo "attempt $i: $code"
-            [ "$code" = 200 ] && exit 0
-            sleep 30
-          done
-          echo "JitPack build is not ready, see https://jitpack.io/#${{ github.repository }}"
-          exit 1
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          server-id: github
+      - name: Version from tag
+        run: mvn -B -ntp versions:set -DnewVersion="${GITHUB_REF_NAME#v}" -DgenerateBackupPoms=false
+      - name: Publish
+        run: mvn -B -ntp deploy -DskipTests
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

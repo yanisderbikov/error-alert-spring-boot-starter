@@ -1,0 +1,43 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Минимальная поддерживаемая, свежая 3.x и 4.x
+        spring-boot: ['3.2.0', '3.5.7', '4.0.4']
+    name: Spring Boot ${{ matrix.spring-boot }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - run: mvn -B -ntp verify -Dspring-boot.version=${{ matrix.spring-boot }}
+
+  # После тега JitPack собирает версию только по первому запросу: дёргаем его, чтобы сервисы не ждали
+  jitpack:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Warm up JitPack build
+        run: |
+          url="https://jitpack.io/com/github/${{ github.repository_owner }}/${{ github.event.repository.name }}/${{ github.ref_name }}/${{ github.event.repository.name }}-${{ github.ref_name }}.pom"
+          for i in $(seq 1 20); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 300 "$url")
+            echo "attempt $i: $code"
+            [ "$code" = 200 ] && exit 0
+            sleep 30
+          done
+          echo "JitPack build is not ready, see https://jitpack.io/#${{ github.repository }}"
+          exit 1
